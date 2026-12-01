@@ -200,7 +200,8 @@ make.onclick = async () => {
     let running = true;
     const tick = () => { if (!running) return; const t = video.currentTime; frame(video, leafs, banner, t);
       $('bar').style.width = (100 * Math.min(1, t / (video.duration || 1))).toFixed(1) + '%'; requestAnimationFrame(tick); };
-    rec.start(500);
+    // one piece at the end, not timed pieces: on an iPhone, pieces make an MP4 whose header covers only the first seconds
+    rec.start();
     await video.play();
     say('Making your Reel. Keep this page open…');
     requestAnimationFrame(tick);
