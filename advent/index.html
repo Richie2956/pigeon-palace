@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Advent door maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Fraunces:opsz,wght@9..144,700;9..144,800&display=swap" rel="stylesheet">
+<style>
+:root { --plum: #3a1d4d; --deep: #2a1238; --purple: #7b3fa8; --lilac: #edd9fb; --pink: #ffb3da; --gold: #e0a21f; --cream: #fdf8ff; --bg: #fbf6ef; --ink: #2a1a33; --ink2: #554563; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 500 17px/1.45 Figtree, system-ui, sans-serif; }
+header { background: var(--plum); color: var(--cream); padding: 22px 16px 20px; text-align: center; border-bottom: 5px solid var(--gold); }
+header .k { font-weight: 800; font-size: 13px; letter-spacing: .2em; text-transform: uppercase; color: var(--pink); }
+header h1 { margin: 6px 0 0; font: 800 30px/1.1 Fraunces, Georgia, serif; }
+header h1 b { color: #f5c04a; }
+main { max-width: 520px; margin: 0 auto; padding: 18px 16px 48px; }
+.card { background: #fff; border: 1.5px solid #e9dfee; border-radius: 18px; padding: 16px; margin-top: 14px; }
+.step { display: flex; gap: 12px; align-items: flex-start; }
+.n { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--plum); color: var(--cream); font-weight: 800; display: grid; place-items: center; }
+.step h2 { margin: 3px 0 10px; font: 800 19px/1.2 Fraunces, Georgia, serif; }
+label.pick { display: flex; align-items: center; justify-content: center; min-height: 56px; border-radius: 14px; border: 2px dashed var(--purple); color: var(--purple); font-weight: 800; text-align: center; padding: 10px; cursor: pointer; }
+label.pick.have { border-style: solid; background: var(--lilac); color: var(--deep); }
+input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.day { display: flex; align-items: center; gap: 10px; }
+.day button { width: 52px; height: 52px; border-radius: 14px; border: 0; background: var(--lilac); color: var(--deep); font: 800 26px/1 Figtree, sans-serif; }
+.day input { width: 92px; height: 60px; text-align: center; font: 800 34px/1 Fraunces, Georgia, serif; color: var(--plum); border: 2px solid var(--gold); border-radius: 14px; background: var(--cream); }
+.go { display: block; width: 100%; min-height: 58px; margin-top: 16px; border: 0; border-radius: 999px; background: var(--plum); color: var(--cream); font: 800 19px/1 Figtree, sans-serif; box-shadow: 0 0 0 3px var(--gold) inset; }
+.go:disabled { opacity: .45; }
+.go.gold { background: var(--gold); color: var(--deep); box-shadow: none; }
+.screen { margin: 16px auto 0; width: min(100%, 300px); aspect-ratio: 9 / 16; border-radius: 16px; overflow: hidden; background: var(--deep); box-shadow: 0 12px 30px -12px rgba(42, 18, 56, .5); }
+.screen canvas, .screen video { width: 100%; height: 100%; display: block; object-fit: contain; background: var(--deep); }
+.bar { height: 10px; border-radius: 99px; background: #e9dfee; overflow: hidden; margin-top: 12px; }
+.bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--purple), var(--gold)); }
+.msg { margin: 10px 0 0; color: var(--ink2); font-size: 15px; text-align: center; }
+.err { color: #a8201a; font-weight: 700; }
+.small { font-size: 14px; color: var(--ink2); margin-top: 12px; }
+a.dl { display: block; text-align: center; margin-top: 10px; color: var(--purple); font-weight: 700; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header><div class="k">Advent calendar</div><h1>The Pigeon <b>Palace</b></h1></header>
+<main>
+  <div class="card step"><span class="n">1</span><div style="flex:1">
+    <h2>Choose today's pigeon video</h2>
+    <label class="pick" id="pickLabel" for="file">Tap to choose a video</label>
+    <input type="file" id="file" accept="video/*">
+  </div></div>
+
+  <div class="card step"><span class="n">2</span><div style="flex:1">
+    <h2>Which day is it?</h2>
+    <div class="day"><button type="button" id="minus" aria-label="One day back">−</button><input id="day" type="number" inputmode="numeric" min="1" max="31" value="1" aria-label="Day number"><button type="button" id="plus" aria-label="One day on">+</button></div>
+  </div></div>
+
+  <div class="card step"><span class="n">3</span><div style="flex:1">
+    <h2>Make the Reel</h2>
+    <p class="small" style="margin-top:0">The doors open over the start of the video and the banner stays at the top. It takes as long as the video lasts, so keep this page open while it works.</p>
+    <button class="go" id="make" disabled>Make the Reel</button>
+    <div id="work" hidden>
+      <div class="screen"><canvas id="cv" width="1080" height="1920"></canvas></div>
+      <div class="bar"><i id="bar"></i></div>
+      <p class="msg" id="msg"></p>
+    </div>
+    <div id="done" hidden>
+      <div class="screen"><video id="out" controls playsinline></video></div>
+      <button class="go gold" id="save">Save the video</button>
+      <a class="dl" id="dl" download>Or download it here</a>
+      <p class="msg err" id="warn" hidden></p>
+      <p class="small">Then post it as a Reel from your camera roll. No green screen or number sticker needed.</p>
+    </div>
+  </div></div>
+</main>
+
+<script>
+(() => {
+const W = 1080, H = 1920, P = 2400, CX = 540, CY = 1000;
+const $ = (id) => document.getElementById(id);
+const fileIn = $('file'), dayIn = $('day'), make = $('make'), cv = $('cv'), ctx = cv.getContext('2d');
+let file = null, busy = false;
+
+// today's date in December, otherwise day 1
+const now = new Date();
+dayIn.value = now.getMonth() === 11 ? Math.min(now.getDate(), 31) : 1;
+const clampDay = () => { let v = parseInt(dayIn.value, 10); if (!(v >= 1)) v = 1; if (v > 31) v = 31; dayIn.value = v; return v; };
+$('minus').onclick = () => { dayIn.value = clampDay() - 1; clampDay(); };
+$('plus').onclick = () => { dayIn.value = clampDay() + 1; clampDay(); };
+
+fileIn.onchange = () => {
+  file = fileIn.files && fileIn.files[0] || null;
+  $('pickLabel').textContent = file ? 'Video chosen. Tap to change it' : 'Tap to choose a video';
+  $('pickLabel').classList.toggle('have', !!file);
+  make.disabled = !file || busy;
+};
+
+const load = (src) => new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('Could not load ' + src)); i.src = src; });
+const assets = Promise.all([load('door-left.png'), load('door-right.png'), load('banner.png')]);
+
+// the two door leaves, each with its half of the day's number on the plate
+async function leaves(day) {
+  const [L, R] = await assets;
+  try { await document.fonts.load('800 170px Fraunces'); } catch (e) {}
+  return [L, R].map((img, i) => {
+    const c = document.createElement('canvas'); c.width = 540; c.height = 1920;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    g.fillStyle = '#3a1d4d'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `800 ${String(day).length > 1 ? 160 : 180}px Fraunces, Georgia, serif`;
+    g.fillText(String(day), i === 0 ? 540 : 0, 1000);
+    return c;
+  });
+}
+
+// a leaf swung out towards the viewer by 'a' degrees, drawn in thin strips for the perspective
+function drawLeaf(img, left, a, alpha) {
+  const r = a * Math.PI / 180, cos = Math.cos(r), sin = Math.sin(r), N = 45, sw = 540 / N;
+  const hinge = left ? 0 : W, dir = left ? 1 : -1;
+  const shade = 0.55 * Math.sin(Math.min(r, Math.PI / 2));
+  for (let k = 0; k < N; k++) {
+    const u0 = k * sw, u1 = (k + 1) * sw;
+    const z0 = u0 * sin, z1 = u1 * sin;
+    if (P - z1 < 150) continue;
+    const s0 = P / (P - z0), s1 = P / (P - z1), sm = (s0 + s1) / 2;
+    const x0 = CX + (hinge + dir * u0 * cos - CX) * s0, x1 = CX + (hinge + dir * u1 * cos - CX) * s1;
+    const dx = Math.min(x0, x1), dw = Math.abs(x1 - x0) + 0.8;
+    if (dx > W || dx + dw < 0) continue;
+    const top = CY - CY * sm, h = H * sm;
+    const srcX = left ? u0 : 540 - u1;
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(img, srcX, 0, sw, H, dx, top, dw, h);
+    if (shade > 0.01) { ctx.globalAlpha = alpha * shade; ctx.fillStyle = '#12061b'; ctx.fillRect(dx, top, dw, h); }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// gold stars that burst from the gap as the doors part
+let seed = 101; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const parts = Array.from({ length: 90 }, () => ({ y: 300 + rnd() * 1500, vx: (rnd() < .5 ? -1 : 1) * (120 + rnd() * 520), vy: -60 - rnd() * 200, r: 6 + rnd() * 14, t0: 0.95 + rnd() * 0.6, life: 0.9 + rnd() * 0.9, spin: rnd() * 6, c: rnd() < .7 ? '#f5c04a' : (rnd() < .5 ? '#fdf8ff' : '#ffb3da') }));
+function sparkles(t) {
+  for (const p of parts) { const s = t - p.t0; if (s < 0 || s > p.life) continue; const k = s / p.life;
+    ctx.globalAlpha = Math.sin(Math.PI * k); ctx.fillStyle = p.c; ctx.beginPath();
+    const x = 540 + p.vx * s, y = p.y + p.vy * s + 260 * s * s, r = p.r * (1 - .5 * k), rot = p.spin + s * 4;
+    for (let i = 0; i < 10; i++) { const an = rot + i * Math.PI / 5, rr = i % 2 ? r * .42 : r; ctx.lineTo(x + rr * Math.cos(an), y + rr * Math.sin(an)); }
+    ctx.closePath(); ctx.fill(); }
+  ctx.globalAlpha = 1;
+}
+
+const ease = (u) => (u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+function frame(video, leafs, banner, t) {
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (vw && vh) { const s = Math.max(W / vw, H / vh), w = vw * s, h = vh * s; ctx.drawImage(video, (W - w) / 2, (H - h) / 2, w, h); }
+  if (t < 2.6) {
+    let wob = 0;
+    if (t > 0.45 && t < 0.85) { const u = (t - 0.45) / 0.4; wob = Math.sin(u * Math.PI * 4) * 2.2 * (1 - u); }
+    const a = 100 * ease(clamp01((t - 0.9) / 1.6)) + Math.abs(wob);
+    const op = 1 - clamp01((t - 2.15) / 0.35);
+    if (op > 0) { drawLeaf(leafs[0], true, a, op); drawLeaf(leafs[1], false, a, op); }
+  }
+  if (t < 3.2) sparkles(t);
+  ctx.drawImage(banner, 0, 0, W, H);
+}
+
+function pickType() {
+  const list = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  return list.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+}
+const say = (t, bad) => { $('msg').textContent = t; $('msg').classList.toggle('err', !!bad); };
+
+make.onclick = async () => {
+  if (!file || busy) return;
+  if (!window.MediaRecorder || !cv.captureStream) { $('work').hidden = false; say('This browser cannot make videos. Please open this page in Safari on an iPhone or Chrome on Android.', true); return; }
+  busy = true; make.disabled = true; $('done').hidden = true; $('work').hidden = false; $('bar').style.width = '0%';
+  say('Getting ready…');
+  const day = clampDay();
+  let ac;
+  try {
+    // an audio context must start from the tap itself, before anything is awaited
+    const AC = window.AudioContext || window.webkitAudioContext; ac = AC ? new AC() : null; if (ac && ac.resume) ac.resume();
+    const video = document.createElement('video');
+    video.playsInline = true; video.setAttribute('playsinline', ''); video.preload = 'auto';
+    video.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+    document.body.appendChild(video);
+    video.src = URL.createObjectURL(file);
+    await new Promise((ok, bad) => { video.onloadedmetadata = ok; video.onerror = () => bad(new Error('That video could not be opened. Try another one.')); });
+    const leafs = await leaves(day); const banner = (await assets)[2];
+
+    const stream = cv.captureStream(30);
+    if (ac) { try { const src = ac.createMediaElementSource(video), dest = ac.createMediaStreamDestination(); src.connect(dest); dest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr)); } catch (e) { /* no sound track: the video is still made */ } }
+    else video.muted = true;
+    const type = pickType();
+    const rec = new MediaRecorder(stream, Object.assign({ videoBitsPerSecond: 8000000, audioBitsPerSecond: 160000 }, type ? { mimeType: type } : {}));
+    const chunks = []; rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    const stopped = new Promise((ok) => { rec.onstop = ok; });
+
+    frame(video, leafs, banner, 0);
+    let running = true;
+    const tick = () => { if (!running) return; const t = video.currentTime; frame(video, leafs, banner, t);
+      $('bar').style.width = (100 * Math.min(1, t / (video.duration || 1))).toFixed(1) + '%'; requestAnimationFrame(tick); };
+    rec.start(500);
+    await video.play();
+    say('Making your Reel. Keep this page open…');
+    requestAnimationFrame(tick);
+    await new Promise((ok) => { video.onended = ok; });
+    frame(video, leafs, banner, video.currentTime);
+    await new Promise((ok) => setTimeout(ok, 300));
+    running = false; rec.stop(); await stopped;
+    stream.getTracks().forEach((tr) => tr.stop());
+    URL.revokeObjectURL(video.src); video.remove();
+
+    const mime = (rec.mimeType || type || 'video/mp4').split(';')[0];
+    const ext = mime.includes('webm') ? 'webm' : 'mp4';
+    const blob = new Blob(chunks, { type: mime });
+    const name = `pigeon-palace-day-${day}.${ext}`;
+    const url = URL.createObjectURL(blob);
+    $('out').src = url + '#t=0.1'; $('dl').href = url; $('dl').download = name;
+    const out = new File([blob], name, { type: mime });
+    $('save').onclick = async () => {
+      if (navigator.canShare && navigator.canShare({ files: [out] })) { try { await navigator.share({ files: [out] }); } catch (e) {} }
+      else $('dl').click();
+    };
+    $('bar').style.width = '100%'; $('work').hidden = true; $('done').hidden = false;
+    $('warn').hidden = ext !== 'webm';
+    if (ext === 'webm') $('warn').textContent = 'Made, but this phone saved it in a format Instagram may not take. Chrome on Android or Safari on an iPhone gives an MP4.';
+  } catch (e) {
+    say(e && e.message ? e.message : 'Something went wrong. Please try again.', true);
+  } finally {
+    if (ac && ac.close) ac.close().catch(() => {});
+    busy = false; make.disabled = !file;
+  }
+};
+})();
+</script>
+</body>
+</html>
